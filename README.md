@@ -153,17 +153,16 @@ No. Kanban Embed reads the board file itself.
 
 Only when you check, move or add a card. A check or a move edits only the lines of that card.
 
-### Does it work on a phone or tablet?
+## NoteMods Pro
 
-It is not marked desktop only, but the tests run on desktop. On a touch screen, move cards with the Move to menu.
+One sponsorship unlocks Pro in this plugin and across the full NoteMods collection. Lock in the $15 lifetime tier on [GitHub Sponsors](https://github.com/sponsors/theluckystrike) before December 31, when the lifetime price moves from $15 to $29.
 
-### Which board format does it read?
+| Plan | Price | Included |
+| --- | --- | --- |
+| Free | $0 | Core features with no account required |
+| NoteMods Pro | $5 monthly or $15 lifetime through Dec 31 ($29 after) | All Pro features in this plugin and every NoteMods plugin |
 
-The Markdown format of the Kanban plugin: `kanban-plugin: board` in the frontmatter, one heading per lane and one list item per card. Archived cards do not show. Headings and list items inside fenced code are ignored. A code fence closes only with the same marker, at least as long as the opening one.
-
-### How is this different from an embed with `![[Board]]`?
-
-A normal embed shows the board as plain Markdown, not as lanes side by side.
+Explore the [NoteMods starter vault](https://notemods.com/starter-vault/) or use the [quick install guide](https://notemods.com/install-now/) to get set up in minutes.
 
 ## Payment, account and network
 
