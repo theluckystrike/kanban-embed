@@ -107,4 +107,16 @@ describe('Tasks bridge, read the way Kanban reads it', () => {
 		expect(doneSymbol(null)).toBe('x');
 		expect(preDoneSymbol(null)).toBe(' ');
 	});
+
+	it('handles CRLF line endings returned by the Tasks plugin', () => {
+		const crlfBridge = {
+			doneChar: 'x',
+			preDoneChar: ' ',
+			recurrenceOnNextLine: true,
+			toggle: () => '- [x] Task ✅ 2026-10-10\r\n- [ ] Task 🔁 every week',
+		};
+		const res = markDone(['- [ ] Task 🔁 every week'], true, crlfBridge);
+		expect(res.changed).toBe(true);
+		expect(res.all).toEqual([['- [x] Task ✅ 2026-10-10'], ['- [ ] Task 🔁 every week']]);
+	});
 });

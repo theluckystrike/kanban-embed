@@ -159,4 +159,22 @@ describe('code fences in large boards', () => {
 		const result = toggleCard(md, { lane: 0, card: 499, expect: cards[499] }, true);
 		expect(result).toEqual({ ok: true, md: md.replace(cards[499]!, cards[499]!.replace('[ ]', '[x]')) });
 	});
+
+	it('recognizes frontmatter with a UTF-8 BOM and trailing spaces on fences', () => {
+		const md = '\uFEFF---  \r\nkanban-plugin: board\r\n--- \r\n\r\n## Todo\r\n- [ ] Task\r\n';
+		const b = parseBoard(md);
+		expect(b.isBoard).toBe(true);
+		expect(b.eol).toBe('\r\n');
+		expect(b.lanes.map((l) => l.title)).toEqual(['Todo']);
+		expect(b.lanes[0]!.cards.map((c) => c.title)).toEqual(['Task']);
+	});
+
+	it('insertLine guards against non-finite and negative indexes', () => {
+		const md = '## Todo\n- [ ] a\n- [ ] b\n';
+		const lines = md.split('\n');
+		const lane = parseBoard(md).lanes[0]!;
+		expect(insertLine(lines, lane, Number.NaN)).toBe(3);
+		expect(insertLine(lines, lane, -5)).toBe(1);
+		expect(insertLine(lines, lane, Number.POSITIVE_INFINITY)).toBe(3);
+	});
 });

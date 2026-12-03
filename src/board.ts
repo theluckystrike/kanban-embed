@@ -79,9 +79,11 @@ export function splitLines(md: string): { lines: string[]; eol: string } {
 
 /** Index of the first line after the frontmatter (0 when there is none) and whether it marks a board. */
 function frontmatter(lines: string[]): { body: number; isBoard: boolean } {
-	if (lines[0] !== '---') return { body: 0, isBoard: false };
+	const first = (lines[0] ?? '').replace(/^\uFEFF/, '').trimEnd();
+	if (first !== '---') return { body: 0, isBoard: false };
 	for (let i = 1; i < lines.length; i++) {
-		if (lines[i] === '---' || lines[i] === '...') {
+		const fence = (lines[i] ?? '').trimEnd();
+		if (fence === '---' || fence === '...') {
 			const isBoard = lines.slice(1, i).some((l) => /^kanban-plugin:\s*\S/.test(l));
 			return { body: i + 1, isBoard };
 		}
@@ -210,7 +212,8 @@ export function toggleCard(md: string, ref: CardRef, checked?: boolean, tasks?: 
 export function insertLine(lines: string[], lane: Lane, index: number): number {
 	const cards = lane.cards;
 	if (cards.length > 0) {
-		const at = Math.max(0, Math.min(index, cards.length));
+		const safeIndex = Number.isFinite(index) ? Math.trunc(index) : cards.length;
+		const at = Math.max(0, Math.min(safeIndex, cards.length));
 		return at < cards.length ? cards[at]!.line : cards[cards.length - 1]!.end;
 	}
 	if (lane.markerLine >= 0) return lane.markerLine + 1;

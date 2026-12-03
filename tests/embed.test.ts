@@ -23,6 +23,11 @@ describe('parseConfig', () => {
 	it('drops a heading part of a link', () => {
 		expect(parseLinks('[[Board#Doing]]')).toEqual(['Board']);
 	});
+
+	it('normalizes Windows backslashes in board links', () => {
+		expect(parseLinks('[[Projects\\Site|Site]]')).toEqual(['Projects/Site']);
+		expect(parseLinks('Boards\\A.md, "Boards\\B"')).toEqual(['Boards/A.md', 'Boards/B']);
+	});
 });
 
 describe('buildView', () => {
@@ -78,5 +83,13 @@ describe('buildView', () => {
 	it('matchesFilter matches nested tags and is case blind', () => {
 		expect(matchesFilter({ text: 'Fix Login', tags: ['#web/auth'] }, ['#WEB', 'login'])).toBe(true);
 		expect(matchesFilter({ text: 'Fix', tags: ['#webdev'] }, ['#web'])).toBe(false);
+		expect(matchesFilter({ text: 'Fix', tags: [] }, ['   '])).toBe(true);
+	});
+
+	it('deduplicates repeated lane names so cards and totals are not double counted', () => {
+		const v = buildView(boards, { lanes: ['Todo', 'todo', 'Review'] });
+		expect(v.columns.map((c) => c.title)).toEqual(['Todo', 'Review']);
+		expect(v.cards).toBe(3);
+		expect(v.hidden).toBe(0);
 	});
 });

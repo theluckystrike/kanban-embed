@@ -52,7 +52,7 @@ function viaTasks(block: string[], char: string, bridge: TasksBridge): { all: st
 	const tail = bridge.recurrenceOnNextLine;
 	let main = 0;
 	const all: string[][] = [];
-	for (const [g, h] of out.split(/\n/g).entries()) {
+	for (const [g, h] of out.split(/\r?\n/g).entries()) {
 		const c = TASK_RE.exec(h)?.[1];
 		if (c === undefined) return null;
 		// Kanban: the finished card is the first line when the new copy goes below it, else the last line.

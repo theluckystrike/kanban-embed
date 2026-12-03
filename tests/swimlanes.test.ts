@@ -140,5 +140,7 @@ describe('rowSuffix and dropIndex', () => {
 		expect(dropIndex(cell, 0, 1, 9)).toBe(0);
 		expect(dropIndex([], 0, 0, 9)).toBe(9);
 		expect(dropIndex(cell, 0, 2, 7)).toBe(7);
+		expect(dropIndex(cell, -3, 0, 9)).toBe(1);
+		expect(dropIndex(cell, Number.NaN, 0, 9)).toBe(5);
 	});
 });

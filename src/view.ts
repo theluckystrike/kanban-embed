@@ -23,6 +23,7 @@ export class BoardEmbed extends MarkdownRenderChild {
 	private paths = new Set<string>();
 	private drawnKey = '';
 	private adding = false;
+	private unloaded = false;
 	/** Owner of the rendered card text of the board on screen. A redraw unloads it, so old render children do not pile up. */
 	private cardsOwner: Component | null = null;
 
@@ -64,13 +65,19 @@ export class BoardEmbed extends MarkdownRenderChild {
 	}
 
 	onunload(): void {
+		this.unloaded = true;
 		this.plugin.embeds.delete(this);
-		if (this.timer !== null) window.clearTimeout(this.timer);
+		if (this.timer !== null) {
+			window.clearTimeout(this.timer);
+			this.timer = null;
+		}
+		if (dragging?.embed === this) dragging = null;
 		this.token++;
 	}
 
 	/** Redraws after `delay` ms; calls in between restart the wait. */
 	schedule(delay = REDRAW_MS): void {
+		if (this.unloaded) return;
 		if (this.timer !== null) window.clearTimeout(this.timer);
 		this.timer = window.setTimeout(() => {
 			this.timer = null;
@@ -91,13 +98,14 @@ export class BoardEmbed extends MarkdownRenderChild {
 	}
 
 	async draw(): Promise<void> {
+		if (this.unloaded) return;
 		// A redraw would remove the open add-card field, so it waits until the field closes.
 		if (this.adding) return this.schedule(REDRAW_MS * 2);
 		const token = ++this.token;
 		const { files, missing } = this.resolveBoards();
 		const shown = isPro() ? files : files.slice(0, FREE_MAX_BOARDS);
 		const boards = await Promise.all(shown.map(async (f) => ({ path: f.path, name: f.basename, markdown: await this.plugin.app.vault.cachedRead(f) })));
-		if (token !== this.token) return;
+		if (this.unloaded || token !== this.token) return;
 		this.paths = new Set([...files.map((f) => f.path), ...missing]);
 		// Same files, same Pro state and same settings: the board on screen is current, so keep it (and any open menu).
 		const key = JSON.stringify([boards.map((b) => [b.path, b.markdown]), missing, files.length, isPro(), this.plugin.settings]);
@@ -307,7 +315,8 @@ export class BoardEmbed extends MarkdownRenderChild {
 	/** Internal links inside a card open from the board file's folder, like in the board. */
 	private bindLinks(body: HTMLElement, boardPath: string): void {
 		body.addEventListener('click', (evt) => {
-			const a = (evt.target as HTMLElement).closest('a.internal-link');
+			const targetEl = evt.target;
+			const a = targetEl instanceof Element ? targetEl.closest('a.internal-link') : null;
 			if (!a?.instanceOf(HTMLAnchorElement)) return;
 			evt.preventDefault();
 			const target = a.getAttr('data-href') ?? a.getAttr('href') ?? '';

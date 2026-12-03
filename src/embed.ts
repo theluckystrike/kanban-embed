@@ -24,11 +24,12 @@ const KEYS = new Set(['board', 'boards', 'lanes', 'lane', 'hide-done', 'filter',
 
 /** Link texts in a value: [[a]], [[b|alias]] or plain comma separated paths. */
 export function parseLinks(value: string): string[] {
+	const normalize = (p: string): string => p.replace(/\\/g, '/');
 	const out: string[] = [];
-	const wiki = [...value.matchAll(/\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]/g)].map((m) => (m[1] ?? '').trim());
+	const wiki = [...value.matchAll(/\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]/g)].map((m) => normalize((m[1] ?? '').trim()));
 	if (wiki.length > 0) return wiki.filter((x) => x !== '');
 	for (const part of value.split(',')) {
-		const p = part.trim().replace(/^"(.*)"$/, '$1');
+		const p = normalize(part.trim().replace(/^"(.*)"$/, '$1'));
 		if (p !== '') out.push(p);
 	}
 	return out;
@@ -109,7 +110,8 @@ export function matchesFilter(card: Pick<Card, 'text' | 'tags'>, words: string[]
 	const text = card.text.toLowerCase();
 	const tags = card.tags.map((t) => t.toLowerCase());
 	return words.every((w) => {
-		const x = w.toLowerCase();
+		const x = w.trim().toLowerCase();
+		if (x === '') return true;
 		return x.startsWith('#') ? tags.some((t) => t === x || t.startsWith(`${x}/`)) : text.includes(x);
 	});
 }
@@ -136,7 +138,7 @@ export function buildView(boards: SourceBoard[], opts: { lanes?: string[]; hideD
 			lane.cards.forEach((c, ci) => col.cards.push({ ...c, board: bi, lane: li, index: ci, raw: lines[c.line] ?? '' }));
 		});
 	});
-	const wanted = (opts.lanes ?? []).map(laneKey);
+	const wanted = [...new Set((opts.lanes ?? []).map(laneKey))];
 	const picked = wanted.length > 0 ? wanted.map((k) => cols.get(k)).filter((c): c is ViewColumn => c !== undefined) : [...cols.values()];
 	const missingLanes = (opts.lanes ?? []).filter((l) => !cols.has(laneKey(l)));
 	let cards = 0;

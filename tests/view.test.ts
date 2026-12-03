@@ -33,4 +33,20 @@ describe('board embed', () => {
 		expect(unloaded).toHaveBeenCalledTimes(1);
 		embed.unload();
 	});
+
+	it('ignores schedule and draw calls after onunload', async () => {
+		const app = App.createConfigured__({ files: { 'Board.md': '---\nkanban-plugin: board\n---\n\n## A\n- [ ] a\n' } });
+		const plugin = new KanbanEmbedPlugin(app as never, manifest as never);
+		await plugin.loadSettings();
+		vi.spyOn(MarkdownRenderer, 'render').mockImplementation(async () => undefined);
+		const embed = new BoardEmbed(plugin, document.createElement('div'), 'board: [[Board]]', 'Note.md');
+		embed.load();
+		await embed.draw();
+		const before = embed.draws;
+		embed.unload();
+		embed.schedule(0);
+		await embed.draw();
+		expect(embed.draws).toBe(before);
+		expect(plugin.embeds.size).toBe(0);
+	});
 });

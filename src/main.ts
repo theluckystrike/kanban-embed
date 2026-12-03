@@ -76,6 +76,7 @@ export default class KanbanEmbedPlugin extends Plugin {
 			editorCallback: (editor: Editor, ctx) => this.pickBoard(editor, ctx.file?.path ?? ''),
 		});
 		this.app.workspace.onLayoutReady(() => {
+			if (this.pro !== pro) return;
 			void pro.refresh();
 			this.registerInterval(window.setInterval(() => void pro.refresh(), PRO_TICK_MS));
 		});
@@ -83,6 +84,9 @@ export default class KanbanEmbedPlugin extends Plugin {
 
 	onunload(): void {
 		resetPro();
+		this.pro = null;
+		this.settingTab = null;
+		this.embeds.clear();
 	}
 
 	private pickBoard(editor: Editor, sourcePath: string): void {

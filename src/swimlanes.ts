@@ -155,8 +155,9 @@ export function rowSuffix(spec: SwimlaneSpec, row: Pick<SwimRow, 'key' | 'title'
  * the lane when the cell is empty.
  */
 export function dropIndex(cell: Pick<ViewCard, 'board' | 'index'>[], above: number, board: number, laneSize: number): number {
+	const start = Number.isFinite(above) ? Math.max(0, Math.trunc(above)) : cell.length;
 	const same = cell.filter((c) => c.board === board);
-	const next = cell.slice(above).find((c) => c.board === board);
+	const next = cell.slice(start).find((c) => c.board === board);
 	if (next) return next.index;
 	const last = same[same.length - 1];
 	return last ? last.index + 1 : laneSize;
