@@ -127,7 +127,7 @@ The free version shows one board per embed, with lane picking, hidden done cards
 
 Pro adds moving and adding cards, several boards in one embed, the card filter and swimlane rows. To get it:
 
-1. Sponsor [theluckystrike on GitHub Sponsors](https://github.com/sponsors/theluckystrike/sponsorships?tier_id=666162&frequency=one-time&metadata_source=kanban-embed) with $5 a month, or $15 once.
+1. Sponsor [theluckystrike on GitHub Sponsors](https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690565&frequency=one-time&metadata_source=kanban-embed) with $9 a month, or $29 once.
 2. In Obsidian, open the settings of Kanban Embed and select "Sign in with GitHub".
 3. Paste the code the plugin shows at github.com/login/device and approve.
 
@@ -155,7 +155,7 @@ Only when you check, move or add a card. A check or a move edits only the lines 
 
 ## NoteMods Pro
 
-One sponsorship activates Pro in this plugin and across every NoteMods plugin. After 150 licenses sold, the $15 founding tier is closed. The current lifetime price is $29 once on [GitHub Sponsors](https://github.com/sponsors/theluckystrike?frequency=one-time&amount=29), before the next tier moves to $49 and then $79.
+One sponsorship activates Pro in this plugin and across every NoteMods plugin. After 150 licenses sold, the $15 founding tier is closed. The current lifetime price is $29 once on [GitHub Sponsors](https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690565), before the next tier moves to $49 and then $79.
 
 | Plan | Price | Included |
 | --- | --- | --- |
@@ -165,7 +165,7 @@ One sponsorship activates Pro in this plugin and across every NoteMods plugin. A
 Explore the [NoteMods starter vault](https://notemods.com/starter-vault/) or use the [quick install guide](https://notemods.com/install-now/) to get set up in minutes.
 ## Payment, account and network
 
-The core features are free. Pro features need a GitHub Sponsors sponsorship of theluckystrike: $5 a month or more, or $15 once. A total payment of $15 meets the payment requirement for Pro without further payment. Sign-in and the checks below still apply. Your notes stay readable and editable with or without Pro.
+The core features are free. Pro features need a GitHub Sponsors sponsorship of theluckystrike: $9 a month or more, or $29 once. A total payment of $29 meets the payment requirement for Pro without further payment. Sign-in and the checks below still apply. Your notes stay readable and editable with or without Pro.
 
 [One payment turns on Pro in every NoteMods plugin](https://notemods.com/pro/).
 
@@ -179,7 +179,7 @@ After a successful check, Pro can work offline for up to 14 days. Sign out or a 
 
 ## Support
 
-Report a bug or a feature request in the issue tracker. To support the work, use [GitHub Sponsors](https://github.com/sponsors/theluckystrike/sponsorships?tier_id=666162&frequency=one-time&metadata_source=kanban-embed).
+Report a bug or a feature request in the issue tracker. To support the work, use [GitHub Sponsors](https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690565&frequency=one-time&metadata_source=kanban-embed).
 
 ```
 npm ci
