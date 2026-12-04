@@ -69,7 +69,16 @@ export class KanbanEmbedSettingTab extends PluginSettingTab {
 				visible: () => !this.plugin.pro || proNoticeKind(this.plugin.pro) === 'pitch',
 				render: (setting: Setting) => {
 					setting.settingEl.empty();
-					renderProValueCard(setting.settingEl, { pluginId: 'kanban-embed', surface: 'settings', detail: PRO_UI.proSummary });
+					renderProValueCard(setting.settingEl, {
+						pluginId: 'kanban-embed',
+						surface: 'settings',
+						detail: PRO_UI.proSummary,
+						proFeatures: [
+							'Move cards across lanes by drag and drop or the Move to menu and add new cards inline',
+							'Combine multiple Kanban boards in one embed block with live card filtering',
+							'Group cards into collapsible swimlane rows that stay synced with your board notes',
+						],
+					});
 				},
 			},
 			...(this.plugin.pro ? sponsorsSettingItems(this.plugin.pro, PRO_UI) : []),
