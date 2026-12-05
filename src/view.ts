@@ -170,7 +170,7 @@ export class BoardEmbed extends MarkdownRenderChild {
 	}
 
 	private renderColumn(parent: HTMLElement, col: ViewColumn, colIndex: number): void {
-		const lane = parent.createDiv({ cls: 'kanban-embed-lane', attr: { 'data-lane': col.title } });
+		const lane = parent.createDiv({ cls: 'kanban-embed-lane', attr: { 'data-lane': col.title, role: 'region', 'aria-label': `Lane ${col.title}` } });
 		if (col.complete) lane.addClass('mod-complete');
 		const head = lane.createDiv({ cls: 'kanban-embed-lane-header' });
 		head.createSpan({ cls: 'kanban-embed-lane-title', text: col.title });
@@ -211,7 +211,7 @@ export class BoardEmbed extends MarkdownRenderChild {
 
 	private renderRow(wrap: HTMLElement, view: EmbedView, spec: SwimlaneSpec, row: SwimRow, key: string, folded: Set<string>): void {
 		const rowEl = wrap.createDiv({ cls: 'kanban-embed-swim-row', attr: { 'data-row': row.title } });
-		const btn = rowEl.createEl('button', { cls: 'kanban-embed-swim-row-head' });
+		const btn = rowEl.createEl('button', { cls: 'kanban-embed-swim-row-head', attr: { type: 'button' } });
 		const icon = btn.createSpan({ cls: 'kanban-embed-swim-chevron' });
 		btn.createSpan({ cls: 'kanban-embed-swim-row-title', text: row.title });
 		btn.createSpan({ cls: 'kanban-embed-swim-row-count', text: String(row.count) });
@@ -286,7 +286,7 @@ export class BoardEmbed extends MarkdownRenderChild {
 		const body = el.createDiv({ cls: 'kanban-embed-card-body' });
 		void MarkdownRenderer.render(this.plugin.app, card.title, body, board.path, this.cardsOwner ?? this);
 		this.bindLinks(body, board.path);
-		const more = el.createEl('button', { cls: 'clickable-icon kanban-embed-more', attr: { 'aria-label': 'Card actions' } });
+		const more = el.createEl('button', { cls: 'clickable-icon kanban-embed-more', attr: { type: 'button', 'aria-label': 'Card actions' } });
 		const chips: { cls: string; text: string }[] = [];
 		const when = [card.date, card.time].filter((x): x is string => x !== null).join(' ');
 		if (when !== '') chips.push({ cls: 'mod-date', text: when });
@@ -389,7 +389,7 @@ export class BoardEmbed extends MarkdownRenderChild {
 	private renderAdd(lane: HTMLElement, col: ViewColumn, suffix = ''): void {
 		const first = col.targets[0];
 		if (!first) return;
-		const btn = lane.createEl('button', { cls: 'kanban-embed-add', text: 'Add a card' });
+		const btn = lane.createEl('button', { cls: 'kanban-embed-add', text: 'Add a card', attr: { type: 'button', 'aria-label': `Add a card to ${col.title}` } });
 		btn.addEventListener('click', () => {
 			if (!isPro()) return BoardEmbed.needsPro('Adding cards');
 			btn.hide();
@@ -397,12 +397,13 @@ export class BoardEmbed extends MarkdownRenderChild {
 			const form = lane.createDiv({ cls: 'kanban-embed-add-form' });
 			let target = first;
 			let closed = false;
-			const close = () => {
+			const close = (restoreFocus = false) => {
 				if (closed) return;
 				closed = true;
 				this.adding = false;
 				form.remove();
 				btn.show();
+				if (restoreFocus) btn.focus();
 			};
 			if (col.targets.length > 1) {
 				const select = form.createEl('select', { cls: 'dropdown kanban-embed-add-board', attr: { 'aria-label': 'Board for the new card' } });
@@ -411,13 +412,17 @@ export class BoardEmbed extends MarkdownRenderChild {
 					target = col.targets[Number(select.value)] ?? first;
 				});
 				select.addEventListener('keydown', (evt) => {
-					if (evt.key === 'Escape') close();
+					if (evt.key === 'Escape') close(true);
 				});
 			}
-			const input = form.createEl('input', { cls: 'kanban-embed-add-input', type: 'text', attr: { placeholder: 'New card text' } });
+			const input = form.createEl('input', {
+				cls: 'kanban-embed-add-input',
+				type: 'text',
+				attr: { placeholder: 'New card text', 'aria-label': `New card text for ${col.title}` },
+			});
 			input.focus();
 			input.addEventListener('keydown', (evt) => {
-				if (evt.key === 'Escape') close();
+				if (evt.key === 'Escape') close(true);
 				if (evt.key !== 'Enter') return;
 				evt.preventDefault();
 				const text = input.value;

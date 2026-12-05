@@ -1,9 +1,10 @@
 {
 	"id": "kanban-embed",
 	"name": "Kanban Embed",
-	"version": "1.3.10",
+	"version": "1.3.14",
 	"changes": [
-		"The Pro notice of Kanban Embed now says that one payment turns on Pro in every NoteMods plugin."
+		"Added accessible lane landmarks and descriptive labels for the add-card button and input in every lane.",
+		"Pressing Escape while adding a card now returns keyboard focus to the lane Add a card button."
 	],
 	"tip": "Add hide-done: true to a kanban-embed block to hide checked cards and show how many are hidden.",
 	"thanks": "Hi, I am Michael, a solo developer in Poland. Kanban Embed is one of over 100 small plugins that I make. Thank you for using it to keep your tasks in order.",

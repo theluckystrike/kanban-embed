@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App, MarkdownRenderer, type Component } from 'obsidian-test-mocks/obsidian';
 import KanbanEmbedPlugin from '../src/main';
-import { resetPro } from '../src/pro';
+import * as pro from '../src/pro';
 import { BoardEmbed } from '../src/view';
 import manifest from '../manifest.json';
 
 afterEach(() => {
-	resetPro();
+	pro.resetPro();
 	vi.restoreAllMocks();
 });
 
@@ -48,5 +48,32 @@ describe('board embed', () => {
 		await embed.draw();
 		expect(embed.draws).toBe(before);
 		expect(plugin.embeds.size).toBe(0);
+	});
+
+	it('adds accessible lane landmarks and restores focus to Add a card on Escape', async () => {
+		vi.spyOn(pro, 'isPro').mockReturnValue(true);
+		const app = App.createConfigured__({ files: { 'Board.md': '---\nkanban-plugin: board\n---\n\n## Todo\n- [ ] Ship fix\n' } });
+		const plugin = new KanbanEmbedPlugin(app as never, manifest as never);
+		await plugin.loadSettings();
+		vi.spyOn(MarkdownRenderer, 'render').mockImplementation(async () => undefined);
+		const host = document.createElement('div');
+		document.body.appendChild(host);
+		const embed = new BoardEmbed(plugin, host, 'board: [[Board]]', 'Note.md');
+		embed.load();
+		await embed.draw();
+		const lane = host.querySelector('.kanban-embed-lane');
+		expect(lane?.getAttribute('role')).toBe('region');
+		expect(lane?.getAttribute('aria-label')).toBe('Lane Todo');
+		const addBtn = host.querySelector<HTMLButtonElement>('.kanban-embed-add');
+		expect(addBtn?.getAttribute('type')).toBe('button');
+		expect(addBtn?.getAttribute('aria-label')).toBe('Add a card to Todo');
+		addBtn!.click();
+		const input = host.querySelector<HTMLInputElement>('.kanban-embed-add-input');
+		expect(input?.getAttribute('aria-label')).toBe('New card text for Todo');
+		input!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+		expect(host.querySelector('.kanban-embed-add-form')).toBeNull();
+		expect(document.activeElement).toBe(addBtn);
+		embed.unload();
+		host.remove();
 	});
 });
