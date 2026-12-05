@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { App, MarkdownRenderer, type Component } from 'obsidian-test-mocks/obsidian';
+import { App, MarkdownRenderer, Menu, type Component } from 'obsidian-test-mocks/obsidian';
 import KanbanEmbedPlugin from '../src/main';
 import * as pro from '../src/pro';
 import { BoardEmbed } from '../src/view';
@@ -73,6 +73,83 @@ describe('board embed', () => {
 		input!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
 		expect(host.querySelector('.kanban-embed-add-form')).toBeNull();
 		expect(document.activeElement).toBe(addBtn);
+		embed.unload();
+		host.remove();
+	});
+
+	it('renders a polite status warning when a board file fails to read and still renders readable boards', async () => {
+		vi.spyOn(pro, 'isPro').mockReturnValue(true);
+		const app = App.createConfigured__({
+			files: {
+				'Good.md': '---\nkanban-plugin: board\n---\n\n## Todo\n- [ ] Keep going\n',
+				'Broken.md': '---\nkanban-plugin: board\n---\n\n## Todo\n- [ ] Unreadable\n',
+			},
+		});
+		const plugin = new KanbanEmbedPlugin(app as never, manifest as never);
+		await plugin.loadSettings();
+		vi.spyOn(MarkdownRenderer, 'render').mockImplementation(async () => undefined);
+		const origRead = app.vault.cachedRead.bind(app.vault);
+		vi.spyOn(app.vault, 'cachedRead').mockImplementation(async (file) => {
+			if (file.path === 'Broken.md') throw new Error('disk read failed');
+			return origRead(file);
+		});
+		const host = document.createElement('div');
+		const embed = new BoardEmbed(plugin, host, 'boards: [[Good]], [[Broken]]', 'Note.md');
+		embed.load();
+		await embed.draw();
+		const warning = host.querySelector('.kanban-embed-note.mod-warning');
+		expect(warning?.textContent).toBe('Could not read Broken.md.');
+		expect(warning?.getAttribute('role')).toBe('status');
+		expect(warning?.getAttribute('aria-live')).toBe('polite');
+		expect(host.querySelectorAll('.kanban-embed-card')).toHaveLength(1);
+		embed.unload();
+	});
+
+	it('sets live count status, descriptive card ARIA labels, swimlane cell landmarks, and keyboard menu positioning', async () => {
+		vi.spyOn(pro, 'isPro').mockReturnValue(true);
+		const app = App.createConfigured__({
+			files: {
+				'Board.md': '---\nkanban-plugin: board\n---\n\n## Todo\n- [ ] Ship fix #alpha\n- [x] Done task #alpha\n',
+			},
+		});
+		const plugin = new KanbanEmbedPlugin(app as never, manifest as never);
+		await plugin.loadSettings();
+		vi.spyOn(MarkdownRenderer, 'render').mockImplementation(async () => undefined);
+		const showAtPosition = vi.spyOn(Menu.prototype, 'showAtPosition');
+		const host = document.createElement('div');
+		document.body.appendChild(host);
+		const embed = new BoardEmbed(plugin, host, 'board: [[Board]]\nswimlane: tag', 'Note.md');
+		embed.load();
+		await embed.draw();
+
+		const count = host.querySelector('.kanban-embed-count');
+		expect(count?.getAttribute('role')).toBe('status');
+		expect(count?.getAttribute('aria-live')).toBe('polite');
+
+		const cell = host.querySelector('.kanban-embed-swim-cell');
+		expect(cell?.getAttribute('role')).toBe('region');
+		expect(cell?.getAttribute('aria-label')).toBe('#alpha, lane Todo');
+
+		const boxes = host.querySelectorAll<HTMLInputElement>('.kanban-embed-check');
+		expect(boxes[0]?.getAttribute('aria-label')).toBe('Mark Ship fix #alpha as done');
+		expect(boxes[1]?.getAttribute('aria-label')).toBe('Mark Done task #alpha as not done');
+
+		const moreBtn = host.querySelector<HTMLButtonElement>('.kanban-embed-more')!;
+		expect(moreBtn.getAttribute('aria-label')).toBe('Card actions for Ship fix #alpha');
+		vi.spyOn(moreBtn, 'getBoundingClientRect').mockReturnValue({
+			left: 42,
+			bottom: 84,
+			top: 60,
+			right: 66,
+			width: 24,
+			height: 24,
+			x: 42,
+			y: 60,
+			toJSON: () => ({}),
+		});
+		moreBtn.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
+		expect(showAtPosition).toHaveBeenCalledWith({ x: 42, y: 84 });
+
 		embed.unload();
 		host.remove();
 	});

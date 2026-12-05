@@ -104,21 +104,31 @@ export class BoardEmbed extends MarkdownRenderChild {
 		const token = ++this.token;
 		const { files, missing } = this.resolveBoards();
 		const shown = isPro() ? files : files.slice(0, FREE_MAX_BOARDS);
-		const boards = await Promise.all(shown.map(async (f) => ({ path: f.path, name: f.basename, markdown: await this.plugin.app.vault.cachedRead(f) })));
+		const reads = await Promise.all(
+			shown.map(async (f) => {
+				try {
+					return { ok: true as const, board: { path: f.path, name: f.basename, markdown: await this.plugin.app.vault.cachedRead(f) } };
+				} catch {
+					return { ok: false as const, path: f.path };
+				}
+			}),
+		);
 		if (this.unloaded || token !== this.token) return;
+		const boards = reads.filter((r) => r.ok).map((r) => r.board);
+		const unreadable = reads.filter((r) => !r.ok).map((r) => r.path);
 		this.paths = new Set([...files.map((f) => f.path), ...missing]);
 		// Same files, same Pro state and same settings: the board on screen is current, so keep it (and any open menu).
-		const key = JSON.stringify([boards.map((b) => [b.path, b.markdown]), missing, files.length, isPro(), this.plugin.settings]);
+		const key = JSON.stringify([boards.map((b) => [b.path, b.markdown]), missing, unreadable, files.length, isPro(), this.plugin.settings]);
 		if (key === this.drawnKey && this.view !== null) return;
 		this.drawnKey = key;
 		this.boards = boards;
 		const hideDone = this.config.hideDone ?? this.plugin.settings.hideDone;
 		this.view = buildView(boards, { lanes: this.config.lanes, hideDone, filter: isPro() ? this.config.filter : [] });
-		this.render(this.view, missing, files.length - shown.length);
+		this.render(this.view, missing, unreadable, files.length - shown.length);
 		this.draws++;
 	}
 
-	private render(view: EmbedView, missing: string[], cut: number): void {
+	private render(view: EmbedView, missing: string[], unreadable: string[], cut: number): void {
 		const el = this.containerEl;
 		el.empty();
 		if (this.cardsOwner) this.removeChild(this.cardsOwner);
@@ -127,12 +137,13 @@ export class BoardEmbed extends MarkdownRenderChild {
 		this.renderHeader(el, view);
 		const notes: string[] = [...this.config.errors];
 		for (const m of missing) notes.push(`No note found for ${m}.`);
+		for (const u of unreadable) notes.push(`Could not read ${u}.`);
 		for (const p of view.notBoards) notes.push(`${p} has no kanban-plugin frontmatter key, so it may not be a board. Its headings are shown as lanes.`);
 		if (view.missingLanes.length > 0) notes.push(`No lane named ${view.missingLanes.join(', ')}.`);
 		if (cut > 0) notes.push(`Showing the first board. Pro shows all ${cut + FREE_MAX_BOARDS} boards in one embed.`);
 		if (!isPro() && this.config.filter.length > 0) notes.push('The filter line is a Pro feature, so every card is shown.');
 		if (!isPro() && this.config.swimlane) notes.push('The swimlane line is a Pro feature, so the cards are shown without rows.');
-		for (const n of notes) el.createDiv({ cls: 'kanban-embed-note mod-warning', text: n });
+		for (const n of notes) el.createDiv({ cls: 'kanban-embed-note mod-warning', text: n, attr: { role: 'status', 'aria-live': 'polite' } });
 		if (this.boards.length === 0) return;
 		const spec = isPro() ? this.config.swimlane : undefined;
 		if (spec && view.columns.length > 0) this.renderSwim(el, view, spec);
@@ -153,7 +164,11 @@ export class BoardEmbed extends MarkdownRenderChild {
 				this.link(title, b.name, b.path, this.sourcePath);
 			});
 		const count = `${view.cards} ${view.cards === 1 ? 'card' : 'cards'}`;
-		head.createDiv({ cls: 'kanban-embed-count', text: view.hidden > 0 ? `${count}, ${view.hidden} hidden` : count });
+		head.createDiv({
+			cls: 'kanban-embed-count',
+			text: view.hidden > 0 ? `${count}, ${view.hidden} hidden` : count,
+			attr: { role: 'status', 'aria-live': 'polite' },
+		});
 	}
 
 	/** An internal link that opens on click (new tab with Ctrl or Cmd) and shows a page preview on hover. */
@@ -232,7 +247,10 @@ export class BoardEmbed extends MarkdownRenderChild {
 		const cells = rowEl.createDiv({ cls: 'kanban-embed-swim-cells' });
 		view.columns.forEach((col, ci) => {
 			const cards = row.cells[ci] ?? [];
-			const cell = cells.createDiv({ cls: 'kanban-embed-swim-cell', attr: { 'data-lane': col.title, 'data-row': row.title } });
+			const cell = cells.createDiv({
+				cls: 'kanban-embed-swim-cell',
+				attr: { 'data-lane': col.title, 'data-row': row.title, role: 'region', 'aria-label': `${row.title}, lane ${col.title}` },
+			});
 			if (col.complete) cell.addClass('mod-complete');
 			const list = cell.createDiv({ cls: 'kanban-embed-cards' });
 			for (const card of cards) this.renderCard(list, card, ci);
@@ -276,17 +294,30 @@ export class BoardEmbed extends MarkdownRenderChild {
 		const el = list.createDiv({ cls: 'kanban-embed-card', attr: { 'data-line': String(card.line) } });
 		if (card.checked) el.addClass('is-checked');
 		if (card.priority) el.addClass(`mod-priority-${card.priority}`);
+		const cardLabel = card.text.trim();
 		if (card.checkChar !== null) {
 			const box = el.createEl('input', { cls: 'task-list-item-checkbox kanban-embed-check', type: 'checkbox' });
 			box.checked = card.checked;
-			box.setAttr('aria-label', card.checked ? 'Mark as not done' : 'Mark as done');
+			box.setAttr(
+				'aria-label',
+				cardLabel
+					? card.checked
+						? `Mark ${cardLabel} as not done`
+						: `Mark ${cardLabel} as done`
+					: card.checked
+						? 'Mark as not done'
+						: 'Mark as done',
+			);
 			box.addEventListener('click', (evt) => evt.stopPropagation());
 			box.addEventListener('change', () => void this.plugin.toggle(board.path, card, box.checked));
 		}
 		const body = el.createDiv({ cls: 'kanban-embed-card-body' });
 		void MarkdownRenderer.render(this.plugin.app, card.title, body, board.path, this.cardsOwner ?? this);
 		this.bindLinks(body, board.path);
-		const more = el.createEl('button', { cls: 'clickable-icon kanban-embed-more', attr: { type: 'button', 'aria-label': 'Card actions' } });
+		const more = el.createEl('button', {
+			cls: 'clickable-icon kanban-embed-more',
+			attr: { type: 'button', 'aria-label': cardLabel ? `Card actions for ${cardLabel}` : 'Card actions' },
+		});
 		const chips: { cls: string; text: string }[] = [];
 		const when = [card.date, card.time].filter((x): x is string => x !== null).join(' ');
 		if (when !== '') chips.push({ cls: 'mod-date', text: when });
@@ -297,7 +328,7 @@ export class BoardEmbed extends MarkdownRenderChild {
 			for (const c of chips) meta.createSpan({ cls: `kanban-embed-chip ${c.cls}`, text: c.text });
 		}
 		setIcon(more, 'more-horizontal');
-		more.addEventListener('click', (evt) => this.cardMenu(evt, card, colIndex));
+		more.addEventListener('click', (evt) => this.cardMenu(evt, card, colIndex, more));
 		el.addEventListener('contextmenu', (evt) => this.cardMenu(evt, card, colIndex));
 		el.draggable = true;
 		el.addEventListener('dragstart', (evt) => {
@@ -325,7 +356,7 @@ export class BoardEmbed extends MarkdownRenderChild {
 	}
 
 	/** Card menu: open the board, and (Pro) move the card to another lane of the same board. */
-	cardMenu(evt: MouseEvent, card: ViewCard, colIndex: number): void {
+	cardMenu(evt: MouseEvent, card: ViewCard, colIndex: number, anchor?: HTMLElement): void {
 		evt.preventDefault();
 		evt.stopPropagation();
 		const board = this.boards[card.board]!;
@@ -348,7 +379,12 @@ export class BoardEmbed extends MarkdownRenderChild {
 					.onClick(() => void this.plugin.move(board.path, card, target.lane, target.size)),
 			);
 		});
-		menu.showAtMouseEvent(evt);
+		if (evt.detail === 0 && anchor) {
+			const rect = anchor.getBoundingClientRect();
+			menu.showAtPosition({ x: rect.left, y: rect.bottom });
+		} else {
+			menu.showAtMouseEvent(evt);
+		}
 	}
 
 	private bindDrop(list: HTMLElement, col: ViewColumn): void {

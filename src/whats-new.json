@@ -1,10 +1,10 @@
 {
 	"id": "kanban-embed",
 	"name": "Kanban Embed",
-	"version": "1.3.14",
+	"version": "1.3.15",
 	"changes": [
-		"Added accessible lane landmarks and descriptive labels for the add-card button and input in every lane.",
-		"Pressing Escape while adding a card now returns keyboard focus to the lane Add a card button."
+		"Guarded board file reads so an unreadable file shows a clear status warning while remaining boards still render.",
+		"Added polite live status regions for card counts and warnings, descriptive ARIA labels for card checkboxes and action menus, and keyboard-anchored card menu positioning."
 	],
 	"tip": "Add hide-done: true to a kanban-embed block to hide checked cards and show how many are hidden.",
 	"thanks": "Hi, I am Michael, a solo developer in Poland. Kanban Embed is one of over 100 small plugins that I make. Thank you for using it to keep your tasks in order.",
