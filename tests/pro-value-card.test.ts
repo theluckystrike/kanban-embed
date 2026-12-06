@@ -3,10 +3,14 @@ import { Setting } from 'obsidian';
 import { App } from 'obsidian-test-mocks/obsidian';
 import {
 	PRO_BRAT_CTA_TEXT,
+	PRO_MONTHLY_CHECKOUT_URL,
 	PRO_SPONSOR_CHECKOUT_URL,
 	PRO_VALUE_ACTIVATION_NOTE,
 	PRO_VALUE_CTA_TEXT,
 	PRO_VALUE_HEADLINE,
+	PRO_VALUE_MONTHLY_CTA_ARIA_LABEL,
+	PRO_VALUE_MONTHLY_CTA_TEXT,
+	PRO_VALUE_PRIMARY_CTA_ARIA_LABEL,
 	PRO_VALUE_PRIMARY_CTA_TEXT,
 } from '../src/license/github-obsidian';
 import KanbanEmbedPlugin from '../src/main';
@@ -39,7 +43,17 @@ describe('ProValueCard in settings', () => {
 
 		const primaryCta = setting.settingEl.querySelector<HTMLAnchorElement>('a.pf-pro-value-card-cta-primary');
 		expect(primaryCta?.getAttribute('href')).toBe(PRO_SPONSOR_CHECKOUT_URL);
+		expect(primaryCta?.getAttribute('href')).toContain('tier_id=690565');
+		expect(primaryCta?.getAttribute('href')).toContain('frequency=one-time');
 		expect(primaryCta?.textContent).toBe(PRO_VALUE_PRIMARY_CTA_TEXT);
+		expect(primaryCta?.getAttribute('aria-label')).toBe(PRO_VALUE_PRIMARY_CTA_ARIA_LABEL);
+
+		const monthlyCta = setting.settingEl.querySelector<HTMLAnchorElement>('a.pf-pro-value-card-cta-monthly');
+		expect(monthlyCta?.getAttribute('href')).toBe(PRO_MONTHLY_CHECKOUT_URL);
+		expect(monthlyCta?.getAttribute('href')).toContain('tier_id=690564');
+		expect(monthlyCta?.getAttribute('href')).toContain('frequency=recurring');
+		expect(monthlyCta?.textContent).toBe(PRO_VALUE_MONTHLY_CTA_TEXT);
+		expect(monthlyCta?.getAttribute('aria-label')).toBe(PRO_VALUE_MONTHLY_CTA_ARIA_LABEL);
 
 		const features = setting.settingEl.querySelectorAll<HTMLLIElement>('ul.pf-pro-value-card-features li');
 		expect(features.length).toBe(3);
