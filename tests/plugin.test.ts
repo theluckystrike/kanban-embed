@@ -165,3 +165,25 @@ describe('done date through the plugin', () => {
 		expect(await app.vault.read(app.vault.getFileByPath('Board.md')!)).toBe('---\nkanban-plugin: board\n---\n\n## Todo\n\n\n## Done\n\n**Complete**\n- [x] a \u2705 2026-10-10\n');
 	});
 });
+
+describe('toggle hide done command', () => {
+	it('toggles hideDone, saves settings and redraws active embeds', async () => {
+		const app = App.createConfigured__({ files: {} });
+		const plugin = new KanbanEmbedPlugin(app as never, manifest as never);
+		await plugin.loadSettings();
+		const saved = vi.spyOn(plugin, 'saveData');
+		const schedule = vi.fn();
+		plugin.embeds.add({ schedule } as never);
+
+		expect(plugin.settings.hideDone).toBe(false);
+		expect(await plugin.toggleHideDone()).toBe(true);
+		expect(plugin.settings.hideDone).toBe(true);
+		expect(saved).toHaveBeenLastCalledWith(expect.objectContaining({ hideDone: true }));
+		expect(schedule).toHaveBeenCalledWith(0);
+
+		expect(await plugin.toggleHideDone()).toBe(false);
+		expect(plugin.settings.hideDone).toBe(false);
+		expect(saved).toHaveBeenLastCalledWith(expect.objectContaining({ hideDone: false }));
+		expect(schedule).toHaveBeenCalledTimes(2);
+	});
+});

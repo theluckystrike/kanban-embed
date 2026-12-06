@@ -75,6 +75,13 @@ export default class KanbanEmbedPlugin extends Plugin {
 			name: 'Insert a board embed',
 			editorCallback: (editor: Editor, ctx) => this.pickBoard(editor, ctx.file?.path ?? ''),
 		});
+		this.addCommand({
+			id: 'toggle-hide-done',
+			name: 'Toggle hiding done cards',
+			callback: () => {
+				void this.toggleHideDone();
+			},
+		});
 		this.app.workspace.onLayoutReady(() => {
 			if (this.pro !== pro) return;
 			void pro.refresh();
@@ -154,6 +161,14 @@ export default class KanbanEmbedPlugin extends Plugin {
 	async saveSettings(): Promise<void> {
 		await this.saveData(this.settings);
 		for (const e of this.embeds) e.schedule(0);
+	}
+
+	/** Toggles the default Hide done cards setting, redraws open embeds and notifies the user. */
+	async toggleHideDone(): Promise<boolean> {
+		this.settings = normalizeSettings({ ...this.settings, hideDone: !this.settings.hideDone });
+		await this.saveSettings();
+		new Notice(this.settings.hideDone ? 'Hiding done cards in board embeds.' : 'Showing done cards in board embeds.');
+		return this.settings.hideDone;
 	}
 
 	/** Remembers which swimlane rows of one embed are folded. Does not redraw: the row already changed on screen. */

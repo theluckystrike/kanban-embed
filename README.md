@@ -46,7 +46,7 @@ Cards show their links, tags and formatting; a date such as `@{2026-10-14}` show
 
 ### Pick lanes and hide done cards
 
-Add `lanes: In progress, Review` to show only those lanes, in that order. Add `hide-done: true` to hide checked cards; the header says how many are hidden. A lane name that the board lacks shows a warning.
+Add `lanes: In progress, Review` to show only those lanes, in that order. Add `hide-done: true` to hide checked cards; the header says how many are hidden. You can also run the command "Toggle hiding done cards" from the command palette or bind it to a hotkey to switch the default setting across open embeds. A lane name that the board lacks shows a warning.
 
 <img src="https://raw.githubusercontent.com/theluckystrike/kanban-embed/HEAD/docs/pick-lanes.png" alt="A standup note that shows only the In progress and Review lanes, with done cards hidden" width="720">
 
